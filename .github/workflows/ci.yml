@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, preprod, main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect project
+        id: detect
+        run: |
+          if [ -f pom.xml ]; then echo "tool=maven" >> "$GITHUB_OUTPUT";
+          elif [ -f gradlew ]; then echo "tool=gradle" >> "$GITHUB_OUTPUT";
+          else echo "tool=none" >> "$GITHUB_OUTPUT"; fi
+      - name: Skip until the Spring Boot project exists
+        if: steps.detect.outputs.tool == 'none'
+        run: echo "::notice::No pom.xml or gradlew yet (Trello QB-005). Build skipped."
+      - uses: actions/setup-java@v4
+        if: steps.detect.outputs.tool != 'none'
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: ${{ steps.detect.outputs.tool }}
+      - name: Build and test (Maven)
+        if: steps.detect.outputs.tool == 'maven'
+        run: mvn -B -ntp verify
+      - name: Build and test (Gradle)
+        if: steps.detect.outputs.tool == 'gradle'
+        run: ./gradlew build --no-daemon

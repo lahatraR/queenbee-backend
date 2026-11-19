@@ -1,0 +1,45 @@
+# --- OS / éditeurs ---
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# --- Secrets et environnements locaux ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+secrets/
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Java / Maven / Gradle ---
+target/
+build/
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+*.class
+hs_err_pid*
+
+# --- Python (simulateur) ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Ansible / K3s ---
+*.retry
+kubeconfig*
+deploy/ansible/inventories/*/group_vars/*/vault.yml.dec
+
+# --- Données locales ---
+deploy/docker/data/
