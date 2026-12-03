@@ -28,7 +28,7 @@ public class Deplacement {
     @Column(name = "date_fin_deplacement")
     private Instant dateFinDeplacement;
 
-    @Column(name = "position_destination", nullable = false, columnDefinition = "geo_point")
+    @Column(name = "position_destination", nullable = false, columnDefinition = "queenbee.geo_point")
     private Point positionDestination;
 
     @Column(name = "deplacement_annule_le")
