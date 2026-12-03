@@ -1,0 +1,59 @@
+package com.queenbee.api.auth;
+
+import com.queenbee.api.auth.AuthDtos.DeviceResponse;
+import com.queenbee.api.auth.AuthDtos.RegisterDeviceRequest;
+import com.queenbee.api.auth.AuthDtos.UpdateProfileRequest;
+import com.queenbee.api.auth.AuthDtos.UserProfileResponse;
+import com.queenbee.api.security.AuthenticatedUser;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * REST controller for the authenticated user's own profile and registered devices.
+ */
+@RestController
+@RequestMapping("/api/v1/moi")
+@Tag(name = "Current User", description = "Authenticated user profile and device registration")
+public class MoiController {
+
+    private final AuthService authService;
+
+    public MoiController(AuthService authService) {
+        this.authService = authService;
+    }
+
+    @GetMapping
+    @Operation(summary = "Get current user profile and accessible site IDs")
+    public ResponseEntity<UserProfileResponse> getProfile(@AuthenticationPrincipal AuthenticatedUser user) {
+        return ResponseEntity.ok(authService.getProfile(user.id()));
+    }
+
+    @PutMapping
+    @Operation(summary = "Update current user profile")
+    public ResponseEntity<UserProfileResponse> updateProfile(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody UpdateProfileRequest request
+    ) {
+        return ResponseEntity.ok(authService.updateProfile(user.id(), request));
+    }
+
+    @PostMapping("/appareils")
+    @Operation(summary = "Register or update a device and its push notification token")
+    public ResponseEntity<DeviceResponse> registerDevice(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody RegisterDeviceRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(authService.registerDevice(user.id(), request));
+    }
+}
