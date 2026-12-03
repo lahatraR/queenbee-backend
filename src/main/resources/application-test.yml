@@ -1,0 +1,12 @@
+spring:
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+queenbee:
+  mqtt:
+    enabled: false
+  jwt:
+    secret: test-jwt-secret-key-for-integration-tests-minimum-32-bytes
