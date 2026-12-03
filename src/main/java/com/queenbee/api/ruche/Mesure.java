@@ -35,7 +35,7 @@ public class Mesure {
     @Column(name = "compteur_trame", nullable = false)
     private int compteurTrame;
 
-    @Column(name = "position_mesure")
+    @Column(name = "position_mesure", columnDefinition = "queenbee.geo_point")
     private Point positionMesure;
 
     @Column(name = "poids_kg", precision = 6, scale = 2)

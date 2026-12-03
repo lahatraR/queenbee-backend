@@ -27,7 +27,7 @@ public class Ruche {
     @Column(name = "code_ruche", nullable = false, unique = true, length = 30)
     private String codeRuche;
 
-    @Column(name = "position_reference", nullable = false)
+    @Column(name = "position_reference", nullable = false, columnDefinition = "queenbee.geo_point")
     private Point positionReference;
 
     @Column(name = "rayon_tolerance", nullable = false)

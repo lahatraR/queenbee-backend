@@ -32,7 +32,7 @@ public class Site {
     @Column(name = "region", columnDefinition = "text")
     private String region;
 
-    @Column(name = "localisation_site", nullable = false)
+    @Column(name = "localisation_site", nullable = false, columnDefinition = "queenbee.geo_point")
     private Point localisationSite;
 
     @Column(name = "altitude_m")
