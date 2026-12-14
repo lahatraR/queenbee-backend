@@ -6,8 +6,8 @@ import com.queenbee.api.common.PageResponse;
 import com.queenbee.api.common.PerimetreService;
 import com.queenbee.api.common.ResourceNotFoundException;
 import com.queenbee.api.common.Role;
-import com.queenbee.api.referentiel.SiteRepository;
-import com.queenbee.api.referentiel.TypeRucheRepository;
+import com.queenbee.api.referentiel.repository.SiteRepository;
+import com.queenbee.api.referentiel.repository.TypeRucheRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +32,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import com.queenbee.api.ruche.dto.CreateRucheRequest;
+import com.queenbee.api.ruche.dto.PredictionResponse;
+import com.queenbee.api.ruche.dto.RucheResponse;
+import com.queenbee.api.ruche.dto.UpdateRucheRequest;
+import com.queenbee.api.ruche.entity.Prediction;
+import com.queenbee.api.ruche.entity.Ruche;
+import com.queenbee.api.ruche.entity.StatutRuche;
+import com.queenbee.api.ruche.entity.TypePrediction;
+import com.queenbee.api.ruche.repository.PredictionRepository;
+import com.queenbee.api.ruche.repository.RucheRepository;
+import com.queenbee.api.ruche.service.RucheService;
 
 @ExtendWith(MockitoExtension.class)
 class RucheServiceTest {

@@ -9,6 +9,9 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.queenbee.api.terrain.service.MinioOrLocalPhotoStorageService;
+import com.queenbee.api.terrain.service.PhotoStorageService;
+import com.queenbee.api.terrain.service.StorageProperties;
 
 class MinioOrLocalPhotoStorageServiceTest {
 

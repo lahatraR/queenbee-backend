@@ -1,12 +1,13 @@
 package com.queenbee.api.auth;
 
-import com.queenbee.api.auth.AuthDtos.DeviceResponse;
-import com.queenbee.api.auth.AuthDtos.LoginRequest;
-import com.queenbee.api.auth.AuthDtos.MfaVerifyRequest;
-import com.queenbee.api.auth.AuthDtos.RegisterDeviceRequest;
-import com.queenbee.api.auth.AuthDtos.UpdateProfileRequest;
-import com.queenbee.api.auth.AuthDtos.UserProfileResponse;
-import com.queenbee.api.auth.AuthService.SessionResult;
+import com.queenbee.api.auth.dto.AuthDtos.DeviceResponse;
+import com.queenbee.api.auth.dto.AuthDtos.LoginRequest;
+import com.queenbee.api.auth.dto.AuthDtos.MfaVerifyRequest;
+import com.queenbee.api.auth.dto.AuthDtos.RegisterDeviceRequest;
+import com.queenbee.api.auth.dto.AuthDtos.UpdateProfileRequest;
+import com.queenbee.api.auth.dto.AuthDtos.UserProfileResponse;
+import com.queenbee.api.auth.service.AuthService;
+import com.queenbee.api.auth.service.AuthService.SessionResult;
 import com.queenbee.api.common.PerimetreService;
 import com.queenbee.api.common.Role;
 import com.queenbee.api.security.JwtService;
@@ -37,6 +38,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import com.queenbee.api.auth.entity.Appareil;
+import com.queenbee.api.auth.entity.Plateforme;
+import com.queenbee.api.auth.entity.Utilisateur;
+import com.queenbee.api.auth.repository.AppareilRepository;
+import com.queenbee.api.auth.repository.UtilisateurRepository;
+import com.queenbee.api.auth.service.TotpService;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {

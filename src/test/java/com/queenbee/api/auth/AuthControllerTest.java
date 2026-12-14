@@ -1,8 +1,9 @@
 package com.queenbee.api.auth;
 
-import com.queenbee.api.auth.AuthDtos.AuthResponse;
-import com.queenbee.api.auth.AuthDtos.UserSummary;
-import com.queenbee.api.auth.AuthService.SessionResult;
+import com.queenbee.api.auth.dto.AuthDtos.AuthResponse;
+import com.queenbee.api.auth.dto.AuthDtos.UserSummary;
+import com.queenbee.api.auth.service.AuthService;
+import com.queenbee.api.auth.service.AuthService.SessionResult;
 import com.queenbee.api.common.GlobalExceptionHandler;
 import com.queenbee.api.common.Role;
 import jakarta.servlet.http.Cookie;
@@ -27,6 +28,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.queenbee.api.auth.controller.AuthController;
+import com.queenbee.api.auth.entity.Plateforme;
 
 @ExtendWith(MockitoExtension.class)
 class AuthControllerTest {

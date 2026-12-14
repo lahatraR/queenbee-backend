@@ -1,7 +1,7 @@
 package com.queenbee.api.auth;
 
-import com.queenbee.api.auth.AuthDtos.DeviceResponse;
-import com.queenbee.api.auth.AuthDtos.UserProfileResponse;
+import com.queenbee.api.auth.dto.AuthDtos.DeviceResponse;
+import com.queenbee.api.auth.dto.AuthDtos.UserProfileResponse;
 import com.queenbee.api.common.GlobalExceptionHandler;
 import com.queenbee.api.common.Role;
 import com.queenbee.api.security.AuthenticatedUser;
@@ -32,6 +32,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.queenbee.api.auth.controller.MoiController;
+import com.queenbee.api.auth.entity.Plateforme;
+import com.queenbee.api.auth.service.AuthService;
 
 @ExtendWith(MockitoExtension.class)
 class MoiControllerTest {
