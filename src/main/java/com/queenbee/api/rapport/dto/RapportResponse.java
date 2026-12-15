@@ -1,6 +1,7 @@
 package com.queenbee.api.rapport.dto;
 
 import com.queenbee.api.rapport.entity.RapportImpact;
+import com.queenbee.api.rapport.entity.StatutRapport;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -15,7 +16,7 @@ public record RapportResponse(
         LocalDate periodeFin,
         Map<String, Object> donneesResume,
         String cleStockage,
-        String statut,
+        StatutRapport statut,
         Instant genereLe,
         Instant envoyeLe,
         UUID idSite,

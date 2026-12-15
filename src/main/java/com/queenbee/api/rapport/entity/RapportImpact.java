@@ -2,6 +2,8 @@ package com.queenbee.api.rapport.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -46,8 +48,9 @@ public class RapportImpact {
     @Column(name = "cle_stockage", length = 255)
     private String cleStockage;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "statut", nullable = false, length = 30)
-    private String statut = "GENERE";
+    private StatutRapport statut = StatutRapport.GENERE;
 
     @Column(name = "genere_le", nullable = false)
     private Instant genereLe;
@@ -73,7 +76,7 @@ public class RapportImpact {
             typeRapport = "IMPACTS_COOPERATIVE";
         }
         if (statut == null) {
-            statut = "GENERE";
+            statut = StatutRapport.GENERE;
         }
     }
 
@@ -133,11 +136,11 @@ public class RapportImpact {
         this.cleStockage = cleStockage;
     }
 
-    public String getStatut() {
+    public StatutRapport getStatut() {
         return statut;
     }
 
-    public void setStatut(String statut) {
+    public void setStatut(StatutRapport statut) {
         this.statut = statut;
     }
 

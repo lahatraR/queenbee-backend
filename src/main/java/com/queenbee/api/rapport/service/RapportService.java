@@ -8,6 +8,7 @@ import com.queenbee.api.rapport.dto.CreateRapportRequest;
 import com.queenbee.api.rapport.dto.RapportResponse;
 import com.queenbee.api.rapport.dto.SendRapportRequest;
 import com.queenbee.api.rapport.entity.RapportImpact;
+import com.queenbee.api.rapport.entity.StatutRapport;
 import com.queenbee.api.rapport.repository.RapportImpactRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -83,7 +84,7 @@ public class RapportService {
         rapport.setIdSite(req.idSite());
         rapport.setIdCooperative(req.idCooperative());
         rapport.setIdAuteur(authorId);
-        rapport.setStatut("GENERE");
+        rapport.setStatut(StatutRapport.GENERE);
         rapport.setGenereLe(Instant.now());
 
         RapportImpact saved = rapportRepository.save(rapport);
@@ -134,7 +135,7 @@ public class RapportService {
         }
 
         rapport.setEnvoyeLe(Instant.now());
-        rapport.setStatut("ENVOYE");
+        rapport.setStatut(StatutRapport.ENVOYE);
         return RapportResponse.from(rapportRepository.save(rapport));
     }
 

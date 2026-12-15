@@ -75,6 +75,7 @@ class RapportApiIntegrationTest extends AbstractIntegrationTest {
                         .content(reportJson()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.idAuteur").value(author.id().toString()))
+                .andExpect(jsonPath("$.statut").value("GENERE"))
                 .andReturn().getResponse().getContentAsString();
         return UUID.fromString(objectMapper.readTree(body).get("idRapport").asText());
     }
