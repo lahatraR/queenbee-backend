@@ -1,6 +1,7 @@
 package com.queenbee.api.alerte.service;
 
 import com.queenbee.api.common.Role;
+import com.queenbee.api.security.AuthenticatedUser;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -29,6 +30,9 @@ public class AuthContextHelper {
             throw new AccessDeniedException("Authentication required");
         }
         Object principal = auth.getPrincipal();
+        if (principal instanceof AuthenticatedUser user) {
+            return user.id();
+        }
         if (principal instanceof UUID uuid) {
             return uuid;
         }

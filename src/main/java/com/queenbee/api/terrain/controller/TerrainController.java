@@ -1,7 +1,6 @@
 package com.queenbee.api.terrain.controller;
 
 import com.queenbee.api.common.PageResponse;
-import com.queenbee.api.common.Role;
 import com.queenbee.api.terrain.dto.TerrainDtos.CreateDeplacementRequest;
 import com.queenbee.api.terrain.dto.TerrainDtos.CreateInspectionRequest;
 import com.queenbee.api.terrain.dto.TerrainDtos.CreateRecolteRequest;
@@ -18,9 +17,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
+import com.queenbee.api.security.CurrentUser;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -58,8 +56,8 @@ public class TerrainController {
             @PageableDefault(size = 20) Pageable pageable
     ) {
         return ResponseEntity.ok(terrainService.listVisites(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 idRuche,
                 onlyPending,
                 pageable
@@ -72,8 +70,8 @@ public class TerrainController {
             @Valid @RequestBody CreateVisiteRequest request
     ) {
         VisiteResponse created = terrainService.createVisite(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 request
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -86,8 +84,8 @@ public class TerrainController {
             @Valid @RequestBody PatchVisiteRequest request
     ) {
         return ResponseEntity.ok(terrainService.updateVisite(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 id,
                 request
         ));
@@ -99,8 +97,8 @@ public class TerrainController {
             @Valid @RequestBody CreateInspectionRequest request
     ) {
         VisiteResponse created = terrainService.createInspection(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 request
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -113,8 +111,8 @@ public class TerrainController {
             @PageableDefault(size = 20) Pageable pageable
     ) {
         return ResponseEntity.ok(terrainService.listInspectionsForHive(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 id,
                 pageable
         ));
@@ -128,8 +126,8 @@ public class TerrainController {
             @RequestParam(name = "priseLe", required = false) Instant priseLe
     ) {
         PhotoVisiteResponse uploaded = terrainService.uploadInspectionPhoto(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 id,
                 file,
                 priseLe
@@ -143,8 +141,8 @@ public class TerrainController {
             @Valid @RequestBody CreateRecolteRequest request
     ) {
         RecolteResponse created = terrainService.createRecolte(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 request
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -158,8 +156,8 @@ public class TerrainController {
             @PageableDefault(size = 20) Pageable pageable
     ) {
         return ResponseEntity.ok(terrainService.listRecoltes(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 idRuche,
                 decision,
                 pageable
@@ -173,8 +171,8 @@ public class TerrainController {
             @Valid @RequestBody ValidateRecolteRequest request
     ) {
         return ResponseEntity.ok(terrainService.validateRecolte(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 id,
                 request
         ));
@@ -187,42 +185,11 @@ public class TerrainController {
             @Valid @RequestBody CreateDeplacementRequest request
     ) {
         DeplacementResponse created = terrainService.createDeplacement(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 id,
                 request
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
-    }
-
-    static UUID extractUserId(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null) {
-            throw new AccessDeniedException("Authentication required");
-        }
-        try {
-            return UUID.fromString(authentication.getName());
-        } catch (IllegalArgumentException ex) {
-            throw new AccessDeniedException("Authenticated principal is not a valid user UUID");
-        }
-    }
-
-    static Role extractRole(Authentication authentication) {
-        if (authentication == null) {
-            throw new AccessDeniedException("Authentication required");
-        }
-        for (GrantedAuthority authority : authentication.getAuthorities()) {
-            String name = authority.getAuthority();
-            if (name != null && name.startsWith("ROLE_")) {
-                name = name.substring(5);
-            }
-            if (name != null) {
-                try {
-                    return Role.valueOf(name);
-                } catch (IllegalArgumentException ignored) {
-                    // Ignore non-role authorities
-                }
-            }
-        }
-        throw new AccessDeniedException("No valid QueenBee role authority found");
     }
 }

@@ -1,7 +1,6 @@
 package com.queenbee.api.sync.controller;
 
 import com.queenbee.api.common.PageResponse;
-import com.queenbee.api.common.Role;
 import com.queenbee.api.sync.dto.SyncDtos.ConflitSyncResponse;
 import com.queenbee.api.sync.dto.SyncDtos.ResolveConflitRequest;
 import com.queenbee.api.sync.dto.SyncDtos.SyncPullResponse;
@@ -11,9 +10,8 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
+import com.queenbee.api.security.CurrentUser;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,8 +45,8 @@ public class SyncController {
             @Valid @RequestBody SyncPushRequest request
     ) {
         return ResponseEntity.ok(syncService.push(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 request
         ));
     }
@@ -60,8 +58,8 @@ public class SyncController {
             @RequestParam(name = "entites", required = false) List<TypeObjetConflit> entites
     ) {
         return ResponseEntity.ok(syncService.pull(
-                extractUserId(authentication),
-                extractRole(authentication),
+                CurrentUser.id(authentication),
+                CurrentUser.role(authentication),
                 curseur,
                 entites
         ));
@@ -81,36 +79,5 @@ public class SyncController {
             @Valid @RequestBody ResolveConflitRequest request
     ) {
         return ResponseEntity.ok(syncService.resolveConflit(id, request));
-    }
-
-    static UUID extractUserId(Authentication authentication) {
-        if (authentication == null || authentication.getName() == null) {
-            throw new AccessDeniedException("Authentication required");
-        }
-        try {
-            return UUID.fromString(authentication.getName());
-        } catch (IllegalArgumentException ex) {
-            throw new AccessDeniedException("Authenticated principal is not a valid user UUID");
-        }
-    }
-
-    static Role extractRole(Authentication authentication) {
-        if (authentication == null) {
-            throw new AccessDeniedException("Authentication required");
-        }
-        for (GrantedAuthority authority : authentication.getAuthorities()) {
-            String name = authority.getAuthority();
-            if (name != null && name.startsWith("ROLE_")) {
-                name = name.substring(5);
-            }
-            if (name != null) {
-                try {
-                    return Role.valueOf(name);
-                } catch (IllegalArgumentException ignored) {
-                    // Ignore non-role authorities
-                }
-            }
-        }
-        throw new AccessDeniedException("No valid QueenBee role authority found");
     }
 }
