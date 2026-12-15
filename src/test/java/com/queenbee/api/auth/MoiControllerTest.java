@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import com.queenbee.api.auth.controller.MoiController;
 import com.queenbee.api.auth.entity.Plateforme;
+import com.queenbee.api.auth.service.ActivityService;
 import com.queenbee.api.auth.service.AuthService;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,13 +43,16 @@ class MoiControllerTest {
     @Mock
     private AuthService authService;
 
+    @Mock
+    private ActivityService activityService;
+
     private AuthenticatedUser currentUser;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         currentUser = new AuthenticatedUser(UUID.randomUUID(), Role.APICULTEUR, "api@queenbee.org");
-        MoiController controller = new MoiController(authService);
+        MoiController controller = new MoiController(authService, activityService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new HandlerMethodArgumentResolver() {

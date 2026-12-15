@@ -1,5 +1,6 @@
 package com.queenbee.api.auth.controller;
 
+import com.queenbee.api.auth.dto.ActivityResponse;
 import com.queenbee.api.auth.dto.AuthDtos.DeviceResponse;
 import com.queenbee.api.auth.dto.AuthDtos.RegisterDeviceRequest;
 import com.queenbee.api.auth.dto.AuthDtos.UpdateProfileRequest;
@@ -16,8 +17,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.queenbee.api.auth.service.ActivityService;
 import com.queenbee.api.auth.service.AuthService;
+import com.queenbee.api.common.PageResponse;
 
 /**
  * REST controller for the authenticated user's own profile and registered devices.
@@ -28,9 +32,11 @@ import com.queenbee.api.auth.service.AuthService;
 public class MoiController {
 
     private final AuthService authService;
+    private final ActivityService activityService;
 
-    public MoiController(AuthService authService) {
+    public MoiController(AuthService authService, ActivityService activityService) {
         this.authService = authService;
+        this.activityService = activityService;
     }
 
     @GetMapping
@@ -46,6 +52,16 @@ public class MoiController {
             @Valid @RequestBody UpdateProfileRequest request
     ) {
         return ResponseEntity.ok(authService.updateProfile(user.id(), request));
+    }
+
+    @GetMapping("/historique")
+    @Operation(summary = "List the current user's own activity, newest first (logins, profile changes…)")
+    public PageResponse<ActivityResponse> getHistory(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return activityService.history(user.id(), page, size);
     }
 
     @PostMapping("/appareils")
