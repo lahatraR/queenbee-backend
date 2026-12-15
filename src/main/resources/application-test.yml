@@ -1,0 +1,20 @@
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration,classpath:db/dev-data
+  jpa:
+    hibernate:
+      ddl-auto: none
+
+queenbee:
+  cors:
+    allowed-origins: http://localhost:4200
+  mqtt:
+    enabled: false
+  jwt:
+    secret: test-jwt-secret-key-for-integration-tests-minimum-32-bytes
+  mfa:
+    # Same key as .env.example, so the demo accounts' MFA secrets decrypt in tests.
+    encryption-key: change-me-mfa-encryption-key-at-least-32-bytes
+  storage:
+    secret-key: test-minio-secret
