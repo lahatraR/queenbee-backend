@@ -3,6 +3,8 @@ package com.queenbee.api.admin;
 import com.queenbee.api.admin.aspect.AuditAspect;
 import com.queenbee.api.admin.entity.JournalAudit;
 import com.queenbee.api.admin.repository.JournalAuditRepository;
+import com.queenbee.api.common.Role;
+import com.queenbee.api.security.AuthenticatedUser;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.Signature;
 import org.junit.jupiter.api.AfterEach;
@@ -47,7 +49,8 @@ class AuditAspectTest {
         UUID userId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(userId, null, List.of())
+                new UsernamePasswordAuthenticationToken(
+                        new AuthenticatedUser(userId, Role.COORDINATEUR, "coord@queenbee.org", true, true), null, List.of())
         );
 
         MockHttpServletRequest request = new MockHttpServletRequest("PATCH", "/api/v1/alertes/" + targetId);

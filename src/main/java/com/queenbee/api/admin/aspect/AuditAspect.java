@@ -2,6 +2,7 @@ package com.queenbee.api.admin.aspect;
 
 import com.queenbee.api.admin.entity.JournalAudit;
 import com.queenbee.api.admin.repository.JournalAuditRepository;
+import com.queenbee.api.security.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletRequest;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterReturning;
@@ -84,19 +85,13 @@ public class AuditAspect {
         return null;
     }
 
+    /** The user placed in the security context by the JWT filter, or null for anonymous calls (login…). */
     private UUID extractUserId() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            return null;
+        if (auth != null && auth.getPrincipal() instanceof AuthenticatedUser user) {
+            return user.id();
         }
-        if (auth.getPrincipal() instanceof UUID uuid) {
-            return uuid;
-        }
-        try {
-            return UUID.fromString(auth.getName());
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
+        return null;
     }
 
     private String extractObjectId(Object[] args) {
