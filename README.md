@@ -49,7 +49,7 @@ git clone https://github.com/lahatraR/queenbee-backend.git
 cd queenbee-backend
 git switch develop
 cp .env.example .env
-docker compose -f deploy/docker/compose.yml up -d
+docker compose --env-file .env -f deploy/docker/compose.yml up -d
 ```
 
 ### Comptes de démo (dev uniquement)
@@ -67,7 +67,7 @@ Avec les profils `dev` et `test`, Flyway charge aussi le jeu d'essai de `src/mai
 - Mot de passe de tous les comptes : `QueenBee2026!`
 - Secret TOTP des comptes avec MFA : `BAOAAXBI7B2RTI7SAEYQ35IJCKUR6JRN`, à ajouter dans une application d'authentification (Google Authenticator, Aegis…). Il n'est déchiffrable qu'avec la `MFA_ENCRYPTION_KEY` de `.env.example`.
 
-Après une modification du jeu d'essai ou des migrations V1 à V4, recréer la base locale une fois : `docker compose -f deploy/docker/compose.yml down -v`.
+Après une modification du jeu d'essai ou des migrations V1 à V4, recréer la base locale une fois : `docker compose --env-file .env -f deploy/docker/compose.yml down -v`.
 
 ## Branches et environnements
 
