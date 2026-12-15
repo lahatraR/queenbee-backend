@@ -1,5 +1,6 @@
 package com.queenbee.api.auth.controller;
 
+import com.queenbee.api.auth.dto.AuthDtos.ChangePasswordRequest;
 import com.queenbee.api.auth.dto.AuthDtos.DeviceResponse;
 import com.queenbee.api.auth.dto.AuthDtos.RegisterDeviceRequest;
 import com.queenbee.api.auth.dto.AuthDtos.UpdateProfileRequest;
@@ -46,6 +47,20 @@ public class MoiController {
             @Valid @RequestBody UpdateProfileRequest request
     ) {
         return ResponseEntity.ok(authService.updateProfile(user.id(), request));
+    }
+
+    @PutMapping("/mot-de-passe")
+    @Operation(
+            summary = "Change the current user's password",
+            description = "Requires the current password. Every session of the user is then closed, "
+                    + "so they sign in again with the new password. A wrong current password counts "
+                    + "toward the five-failure lock (400 INVALID_CURRENT_PASSWORD, then 423).")
+    public ResponseEntity<Void> changePassword(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody ChangePasswordRequest request
+    ) {
+        authService.changePassword(user.id(), request);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/appareils")

@@ -1,6 +1,7 @@
 package com.queenbee.api.auth.service;
 
 import com.queenbee.api.auth.dto.AuthDtos.AuthResponse;
+import com.queenbee.api.auth.dto.AuthDtos.ChangePasswordRequest;
 import com.queenbee.api.auth.dto.AuthDtos.DeviceResponse;
 import com.queenbee.api.auth.dto.AuthDtos.LoginRequest;
 import com.queenbee.api.auth.dto.AuthDtos.MfaVerifyRequest;
@@ -8,12 +9,14 @@ import com.queenbee.api.auth.dto.AuthDtos.RegisterDeviceRequest;
 import com.queenbee.api.auth.dto.AuthDtos.UpdateProfileRequest;
 import com.queenbee.api.auth.dto.AuthDtos.UserProfileResponse;
 import com.queenbee.api.auth.dto.AuthDtos.UserSummary;
+import com.queenbee.api.common.BusinessException;
 import com.queenbee.api.common.PerimetreService;
 import com.queenbee.api.common.ResourceNotFoundException;
 import com.queenbee.api.security.AuthenticatedUser;
 import com.queenbee.api.security.JwtService;
 import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -47,6 +50,8 @@ public class AuthService {
 
     public static final int MAX_FAILED_ATTEMPTS = 5;
     private static final Duration LOCK_DURATION = Duration.ofMinutes(15);
+    /** Bcrypt ignores anything past 72 bytes; Spring Security refuses such passwords outright. */
+    private static final int MAX_PASSWORD_BYTES = 72;
 
     private final UtilisateurRepository utilisateurRepository;
     private final AppareilRepository appareilRepository;
@@ -177,13 +182,59 @@ public class AuthService {
         }
         String hash = sha256Hex(rawRefreshToken);
         appareilRepository.findByRefreshTokenHashAndSessionRevoqueeLeIsNull(hash)
-                .ifPresent(appareil -> {
-                    appareil.setSessionRevoqueeLe(Instant.now());
-                    appareil.setRefreshTokenHash(null);
-                    appareil.setSessionOuverteLe(null);
-                    appareil.setSessionExpireLe(null);
-                    appareilRepository.save(appareil);
-                });
+                .ifPresent(appareil -> revokeSession(appareil, Instant.now()));
+    }
+
+    /**
+     * Changes the password once the current one is confirmed, then closes every session of
+     * the user, this one included: a stolen session cannot outlive the new password.
+     * A wrong current password counts as a failed attempt, like at login; the attempt that
+     * locks the account also closes the sessions, so whoever holds one cannot keep guessing.
+     */
+    @Transactional(noRollbackFor = {AuthenticationException.class, BusinessException.class})
+    public void changePassword(UUID userId, ChangePasswordRequest request) {
+        Instant now = Instant.now();
+        Utilisateur user = utilisateurRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur", userId));
+        assertAccountActiveAndUnlocked(user, now);
+
+        if (!passwordEncoder.matches(request.motDePasseActuel(), user.getMotDePasseHash())) {
+            AuthenticationException failure = failedAttempt(user, now, "Current password is incorrect");
+            if (failure instanceof AccountLockedException locked) {
+                revokeAllSessions(userId, now);
+                throw locked;
+            }
+            throw new BusinessException(
+                    "Current password is incorrect", HttpStatus.BAD_REQUEST, "INVALID_CURRENT_PASSWORD");
+        }
+        if (request.nouveauMotDePasse().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new BusinessException(
+                    "New password is longer than " + MAX_PASSWORD_BYTES + " bytes",
+                    HttpStatus.BAD_REQUEST, "PASSWORD_TOO_LONG");
+        }
+        if (passwordEncoder.matches(request.nouveauMotDePasse(), user.getMotDePasseHash())) {
+            throw new BusinessException(
+                    "New password must differ from the current one", HttpStatus.BAD_REQUEST, "SAME_PASSWORD");
+        }
+
+        user.setMotDePasseHash(passwordEncoder.encode(request.nouveauMotDePasse()));
+        user.setTentativesEchouees(0);
+        user.setBloqueJusquA(null);
+        utilisateurRepository.save(user);
+        revokeAllSessions(userId, now);
+    }
+
+    private void revokeAllSessions(UUID userId, Instant now) {
+        appareilRepository.findByIdUtilisateurAndSessionRevoqueeLeIsNull(userId)
+                .forEach(appareil -> revokeSession(appareil, now));
+    }
+
+    private void revokeSession(Appareil appareil, Instant now) {
+        appareil.setSessionRevoqueeLe(now);
+        appareil.setRefreshTokenHash(null);
+        appareil.setSessionOuverteLe(null);
+        appareil.setSessionExpireLe(null);
+        appareilRepository.save(appareil);
     }
 
     @Transactional(readOnly = true)

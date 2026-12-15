@@ -97,6 +97,16 @@ public final class AuthDtos {
     ) {
     }
 
+    /**
+     * Bcrypt reads at most 72 bytes, so longer passwords are refused rather than cut short.
+     * The service also checks the length in bytes, for passwords with accented letters.
+     */
+    public record ChangePasswordRequest(
+            @NotBlank String motDePasseActuel,
+            @NotBlank @Size(min = 8, max = 72) String nouveauMotDePasse
+    ) {
+    }
+
     public record RegisterDeviceRequest(
             UUID idAppareil,
             @NotNull Plateforme plateforme,
