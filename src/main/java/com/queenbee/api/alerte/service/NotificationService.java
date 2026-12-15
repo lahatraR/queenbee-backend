@@ -124,7 +124,7 @@ public class NotificationService {
 
     private void sendPushStub(Notification notification) {
         List<String> tokens = jdbcTemplate.queryForList(
-                "SELECT jeton_push FROM queenbee.appareil WHERE id_utilisateur = ? AND jeton_push IS NOT NULL AND revoque_le IS NULL",
+                "SELECT jeton_push FROM queenbee.appareil WHERE id_utilisateur = ? AND jeton_push IS NOT NULL AND session_revoquee_le IS NULL",
                 String.class,
                 notification.getIdDestinataire()
         );
