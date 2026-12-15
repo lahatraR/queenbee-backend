@@ -1,5 +1,6 @@
 package com.queenbee.api.auth;
 
+import com.queenbee.api.auth.dto.AuthDtos.ChangePasswordRequest;
 import com.queenbee.api.auth.dto.AuthDtos.DeviceResponse;
 import com.queenbee.api.auth.dto.AuthDtos.LoginRequest;
 import com.queenbee.api.auth.dto.AuthDtos.MfaVerifyRequest;
@@ -8,6 +9,7 @@ import com.queenbee.api.auth.dto.AuthDtos.UpdateProfileRequest;
 import com.queenbee.api.auth.dto.AuthDtos.UserProfileResponse;
 import com.queenbee.api.auth.service.AuthService;
 import com.queenbee.api.auth.service.AuthService.SessionResult;
+import com.queenbee.api.common.BusinessException;
 import com.queenbee.api.common.PerimetreService;
 import com.queenbee.api.common.Role;
 import com.queenbee.api.security.JwtService;
@@ -24,6 +26,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -36,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com.queenbee.api.auth.entity.Appareil;
@@ -345,6 +349,94 @@ class AuthServiceTest {
                 return code;
             }
         }
+    }
+
+    @Test
+    void changePassword_rightCurrentPassword_storesNewHashAndClosesEverySession() {
+        Utilisateur user = buildUser(Role.APICULTEUR, "secret123");
+        user.setTentativesEchouees(2);
+        Appareil phone = activeSession(user);
+        Appareil browser = activeSession(user);
+        when(utilisateurRepository.findById(user.getIdUtilisateur())).thenReturn(Optional.of(user));
+        when(appareilRepository.findByIdUtilisateurAndSessionRevoqueeLeIsNull(user.getIdUtilisateur()))
+                .thenReturn(List.of(phone, browser));
+
+        authService.changePassword(user.getIdUtilisateur(), new ChangePasswordRequest("secret123", "new-secret-456"));
+
+        assertTrue(passwordEncoder.matches("new-secret-456", user.getMotDePasseHash()));
+        assertEquals(0, user.getTentativesEchouees());
+        for (Appareil session : List.of(phone, browser)) {
+            assertNotNull(session.getSessionRevoqueeLe());
+            assertNull(session.getRefreshTokenHash());
+        }
+    }
+
+    @Test
+    void changePassword_wrongCurrentPassword_countsFailedAttemptAndKeepsSessions() {
+        Utilisateur user = buildUser(Role.APICULTEUR, "secret123");
+        String oldHash = user.getMotDePasseHash();
+        when(utilisateurRepository.findById(user.getIdUtilisateur())).thenReturn(Optional.of(user));
+
+        BusinessException error = assertThrows(BusinessException.class, () -> authService.changePassword(
+                user.getIdUtilisateur(), new ChangePasswordRequest("wrong-pass", "new-secret-456")));
+
+        assertEquals("INVALID_CURRENT_PASSWORD", error.getErrorCode());
+        assertEquals(400, error.getStatus().value());
+        assertEquals(1, user.getTentativesEchouees());
+        assertEquals(oldHash, user.getMotDePasseHash());
+        verify(appareilRepository, never()).findByIdUtilisateurAndSessionRevoqueeLeIsNull(any());
+    }
+
+    @Test
+    void changePassword_fifthWrongCurrentPassword_locksAccountAndClosesSessions() {
+        Utilisateur user = buildUser(Role.APICULTEUR, "secret123");
+        user.setTentativesEchouees(4);
+        Appareil session = activeSession(user);
+        when(utilisateurRepository.findById(user.getIdUtilisateur())).thenReturn(Optional.of(user));
+        when(appareilRepository.findByIdUtilisateurAndSessionRevoqueeLeIsNull(user.getIdUtilisateur()))
+                .thenReturn(List.of(session));
+
+        AccountLockedException locked = assertThrows(AccountLockedException.class, () -> authService.changePassword(
+                user.getIdUtilisateur(), new ChangePasswordRequest("wrong-pass", "new-secret-456")));
+
+        assertEquals(user.getBloqueJusquA(), locked.getLockedUntil());
+        assertNotNull(session.getSessionRevoqueeLe());
+    }
+
+    @Test
+    void changePassword_lockedAccount_isRefusedBeforeCheckingThePassword() {
+        Utilisateur user = buildUser(Role.APICULTEUR, "secret123");
+        user.setBloqueJusquA(Instant.now().plusSeconds(600));
+        when(utilisateurRepository.findById(user.getIdUtilisateur())).thenReturn(Optional.of(user));
+
+        assertThrows(AccountLockedException.class, () -> authService.changePassword(
+                user.getIdUtilisateur(), new ChangePasswordRequest("secret123", "new-secret-456")));
+        assertTrue(passwordEncoder.matches("secret123", user.getMotDePasseHash()));
+    }
+
+    @Test
+    void changePassword_sameOrTooLongNewPassword_isRefused() {
+        Utilisateur user = buildUser(Role.APICULTEUR, "secret123");
+        when(utilisateurRepository.findById(user.getIdUtilisateur())).thenReturn(Optional.of(user));
+
+        BusinessException same = assertThrows(BusinessException.class, () -> authService.changePassword(
+                user.getIdUtilisateur(), new ChangePasswordRequest("secret123", "secret123")));
+        assertEquals("SAME_PASSWORD", same.getErrorCode());
+
+        // 40 accented letters pass the 72-character limit but take 80 bytes.
+        BusinessException tooLong = assertThrows(BusinessException.class, () -> authService.changePassword(
+                user.getIdUtilisateur(), new ChangePasswordRequest("secret123", "é".repeat(40))));
+        assertEquals("PASSWORD_TOO_LONG", tooLong.getErrorCode());
+        assertEquals(0, user.getTentativesEchouees());
+    }
+
+    private static Appareil activeSession(Utilisateur user) {
+        Appareil appareil = new Appareil();
+        appareil.setIdAppareil(UUID.randomUUID());
+        appareil.setIdUtilisateur(user.getIdUtilisateur());
+        appareil.setRefreshTokenHash(AuthService.sha256Hex(UUID.randomUUID().toString()));
+        appareil.setSessionExpireLe(Instant.now().plusSeconds(3600));
+        return appareil;
     }
 
     private Utilisateur buildUser(Role role, String rawPassword) {
