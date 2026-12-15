@@ -5,6 +5,10 @@ spring:
       hibernate:
         format_sql: true
 
+queenbee:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
 logging:
   level:
     com.queenbee.api: DEBUG

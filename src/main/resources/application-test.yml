@@ -6,6 +6,8 @@ spring:
       ddl-auto: none
 
 queenbee:
+  cors:
+    allowed-origins: http://localhost:4200
   mqtt:
     enabled: false
   jwt:
