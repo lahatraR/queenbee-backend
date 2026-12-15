@@ -93,22 +93,13 @@ public class AuthService {
         assertAccountActiveAndUnlocked(user, now);
 
         if (!passwordEncoder.matches(request.password(), user.getMotDePasseHash())) {
-            int attempts = user.getTentativesEchouees() + 1;
-            user.setTentativesEchouees(attempts);
-            if (attempts >= MAX_FAILED_ATTEMPTS) {
-                user.setBloqueJusquA(now.plus(LOCK_DURATION));
-            }
-            utilisateurRepository.save(user);
+            recordFailedAttempt(user, now);
             throw new BadCredentialsException("Invalid email or password");
         }
 
-        if (user.getTentativesEchouees() > 0 || user.getBloqueJusquA() != null) {
-            user.setTentativesEchouees(0);
-            user.setBloqueJusquA(null);
-            utilisateurRepository.save(user);
-        }
-
         if (user.getRole() != Role.APICULTEUR) {
+            // The counter is reset only once the MFA code is accepted: resetting it here
+            // would let anyone with the password retry MFA codes without limit.
             String mfaToken = jwtService.generateMfaChallengeToken(
                     user.getIdUtilisateur(), user.getRole(), user.getEmail());
             AuthResponse response = new AuthResponse(
@@ -116,11 +107,12 @@ public class AuthService {
             return new SessionResult(response, resolvePlatform(request.platform()));
         }
 
+        resetFailedAttempts(user);
         return openAuthenticatedSession(
                 user, false, request.deviceId(), request.platform(), request.appVersion(), request.pushToken(), now);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = AuthenticationException.class)
     public SessionResult verifyMfa(MfaVerifyRequest request) {
         Instant now = Instant.now();
         AuthenticatedUser principal;
@@ -139,9 +131,11 @@ public class AuthService {
             throw new BadCredentialsException("MFA is not configured for this account");
         }
         if (!totpService.verifyCode(user.getMfaSecretChiffre(), request.code(), now)) {
+            recordFailedAttempt(user, now);
             throw new BadCredentialsException("Invalid MFA code");
         }
 
+        resetFailedAttempts(user);
         return openAuthenticatedSession(
                 user, true, request.deviceId(), request.platform(), request.appVersion(), request.pushToken(), now);
     }
@@ -287,6 +281,28 @@ public class AuthService {
         appareil.setIdUtilisateur(userId);
         appareil.setPlateforme(platform);
         return appareil;
+    }
+
+    /**
+     * Counts a wrong password or MFA code. Failures of both factors add up, and the
+     * {@value #MAX_FAILED_ATTEMPTS}th in a row locks the account for {@link #LOCK_DURATION}.
+     */
+    private void recordFailedAttempt(Utilisateur user, Instant now) {
+        int attempts = user.getTentativesEchouees() + 1;
+        user.setTentativesEchouees(attempts);
+        if (attempts >= MAX_FAILED_ATTEMPTS) {
+            user.setBloqueJusquA(now.plus(LOCK_DURATION));
+        }
+        utilisateurRepository.save(user);
+    }
+
+    /** Clears the failure counter once the user is fully authenticated. */
+    private void resetFailedAttempts(Utilisateur user) {
+        if (user.getTentativesEchouees() > 0 || user.getBloqueJusquA() != null) {
+            user.setTentativesEchouees(0);
+            user.setBloqueJusquA(null);
+            utilisateurRepository.save(user);
+        }
     }
 
     private static void assertAccountActiveAndUnlocked(Utilisateur user, Instant now) {

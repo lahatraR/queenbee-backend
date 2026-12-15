@@ -188,6 +188,57 @@ class AuthServiceTest {
     }
 
     @Test
+    void verifyMfa_invalidCode_countsFailedAttempt() {
+        Utilisateur user = buildMfaUser();
+        user.setTentativesEchouees(1);
+        when(utilisateurRepository.findById(user.getIdUtilisateur())).thenReturn(Optional.of(user));
+
+        assertThrows(BadCredentialsException.class, () -> authService.verifyMfa(
+                new MfaVerifyRequest(mfaTokenFor(user), wrongCode(), null, Plateforme.WEB, null, null)));
+
+        assertEquals(2, user.getTentativesEchouees());
+        assertNull(user.getBloqueJusquA());
+        verify(utilisateurRepository).save(user);
+    }
+
+    @Test
+    void verifyMfa_fifthInvalidCode_locksAccount() {
+        Utilisateur user = buildMfaUser();
+        user.setTentativesEchouees(4);
+        when(utilisateurRepository.findById(user.getIdUtilisateur())).thenReturn(Optional.of(user));
+
+        assertThrows(BadCredentialsException.class, () -> authService.verifyMfa(
+                new MfaVerifyRequest(mfaTokenFor(user), wrongCode(), null, Plateforme.WEB, null, null)));
+
+        assertEquals(5, user.getTentativesEchouees());
+        assertNotNull(user.getBloqueJusquA());
+    }
+
+    @Test
+    void verifyMfa_validCode_resetsFailedAttempts() {
+        Utilisateur user = buildMfaUser();
+        user.setTentativesEchouees(3);
+        when(utilisateurRepository.findById(user.getIdUtilisateur())).thenReturn(Optional.of(user));
+        when(appareilRepository.save(any(Appareil.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        authService.verifyMfa(new MfaVerifyRequest(
+                mfaTokenFor(user), totpService.generateCode(MFA_SECRET, Instant.now()), null, Plateforme.WEB, null, null));
+
+        assertEquals(0, user.getTentativesEchouees());
+    }
+
+    @Test
+    void login_privilegedUserWithCorrectPassword_keepsFailedAttemptsUntilMfaSucceeds() {
+        Utilisateur user = buildUser(Role.COORDINATEUR, "secret123");
+        user.setTentativesEchouees(3);
+        when(utilisateurRepository.findByEmailIgnoreCase("coord@queenbee.org")).thenReturn(Optional.of(user));
+
+        authService.login(new LoginRequest("coord@queenbee.org", "secret123", null, Plateforme.WEB, null, null));
+
+        assertEquals(3, user.getTentativesEchouees());
+    }
+
+    @Test
     void refresh_rotatesTokenAndIssuesNewAccessToken() {
         Utilisateur user = buildUser(Role.APICULTEUR, "secret123");
         String oldRaw = "old-refresh-token-value";
@@ -264,6 +315,34 @@ class AuthServiceTest {
         DeviceResponse created = authService.registerDevice(
                 user.getIdUtilisateur(), new RegisterDeviceRequest(null, Plateforme.ANDROID, "1.2.0", "fcm-tok"));
         assertEquals(Plateforme.ANDROID, created.plateforme());
+    }
+
+    private static final String MFA_SECRET = "JBSWY3DPEHPK3PXP";
+
+    private Utilisateur buildMfaUser() {
+        Utilisateur user = buildUser(Role.COORDINATEUR, "secret123");
+        user.setMfaSecretChiffre(totpService.encryptSecret(MFA_SECRET));
+        user.setMfaActiveeLe(Instant.now().minusSeconds(3600));
+        return user;
+    }
+
+    private String mfaTokenFor(Utilisateur user) {
+        return jwtService.generateMfaChallengeToken(user.getIdUtilisateur(), user.getRole(), user.getEmail());
+    }
+
+    /** A code that is not valid in the current TOTP window (previous, current or next step). */
+    private String wrongCode() {
+        Instant now = Instant.now();
+        Set<String> valid = Set.of(
+                totpService.generateCode(MFA_SECRET, now.minusSeconds(30)),
+                totpService.generateCode(MFA_SECRET, now),
+                totpService.generateCode(MFA_SECRET, now.plusSeconds(30)));
+        for (int candidate = 0; ; candidate++) {
+            String code = String.format("%06d", candidate);
+            if (!valid.contains(code)) {
+                return code;
+            }
+        }
     }
 
     private Utilisateur buildUser(Role role, String rawPassword) {
