@@ -2,6 +2,7 @@ package com.queenbee.api.admin.aspect;
 
 import com.queenbee.api.admin.entity.JournalAudit;
 import com.queenbee.api.admin.repository.JournalAuditRepository;
+import com.queenbee.api.auth.dto.AuthDtos.AuthResponse;
 import com.queenbee.api.security.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletRequest;
 import org.aspectj.lang.JoinPoint;
@@ -10,6 +11,7 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -63,7 +65,7 @@ public class AuditAspect {
             entry.setAction(truncate(method + ":" + methodName, 60));
             entry.setTypeObjetAudit(truncate(controllerName.replace("Controller", ""), 60));
             entry.setIdObjetAudit(extractObjectId(joinPoint.getArgs()));
-            entry.setIdUtilisateur(extractUserId());
+            entry.setIdUtilisateur(extractUserId(result));
             entry.setAdresseIp(extractIp(request));
             entry.setHorodatageAudit(Instant.now());
 
@@ -86,11 +88,21 @@ public class AuditAspect {
         return null;
     }
 
-    /** The user placed in the security context by the JWT filter, or null for anonymous calls (login…). */
-    private UUID extractUserId() {
+    /**
+     * The user placed in the security context by the JWT filter. Login calls are anonymous by
+     * nature: when one opens a session, it is attributed to the user it signs in, so that the
+     * login shows up in that user's history. A password step still waiting for MFA is not.
+     */
+    private UUID extractUserId(Object result) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth != null && auth.getPrincipal() instanceof AuthenticatedUser user) {
             return user.id();
+        }
+        if (result instanceof ResponseEntity<?> response
+                && response.getBody() instanceof AuthResponse session
+                && session.accessToken() != null
+                && session.user() != null) {
+            return session.user().id();
         }
         return null;
     }
