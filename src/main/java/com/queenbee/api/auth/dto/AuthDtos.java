@@ -59,6 +59,10 @@ public final class AuthDtos {
             UUID deviceId,
             UserSummary user
     ) {
+        /** Same response without the refresh token, which the web receives only as an HttpOnly cookie. */
+        public AuthResponse withoutRefreshToken() {
+            return new AuthResponse(mfaRequired, mfaToken, accessToken, null, expiresInSeconds, deviceId, user);
+        }
     }
 
     public record UserSummary(

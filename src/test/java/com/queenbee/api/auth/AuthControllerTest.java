@@ -69,7 +69,25 @@ class AuthControllerTest {
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("HttpOnly")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("SameSite=Strict")))
                 .andExpect(jsonPath("$.accessToken").value("access-jwt"))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
                 .andExpect(jsonPath("$.mfaRequired").value(false));
+    }
+
+    @Test
+    void login_mobilePlatform_returnsRefreshTokenInBodyWithoutCookie() throws Exception {
+        AuthResponse response = new AuthResponse(
+                false, null, "access-jwt", "refresh-opaque", 900L, UUID.randomUUID(),
+                new UserSummary(UUID.randomUUID(), "api@queenbee.org", "Bee", "Keeper", Role.APICULTEUR, "fr"));
+        when(authService.login(any())).thenReturn(new SessionResult(response, Plateforme.ANDROID));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"api@queenbee.org","password":"secret","platform":"ANDROID"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
+                .andExpect(jsonPath("$.refreshToken").value("refresh-opaque"));
     }
 
     @Test
@@ -129,6 +147,7 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("qb_refresh_token=mfa-refresh")))
                 .andExpect(jsonPath("$.accessToken").value("mfa-access-jwt"))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist());
     }
 
     @Test

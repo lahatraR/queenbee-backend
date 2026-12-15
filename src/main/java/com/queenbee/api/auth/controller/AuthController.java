@@ -92,7 +92,8 @@ public class AuthController {
                 && result.platform() == Plateforme.WEB
                 && response.refreshToken() != null) {
             ResponseCookie cookie = buildRefreshCookie(response.refreshToken(), Duration.ofDays(refreshDaysWeb));
-            builder.header(HttpHeaders.SET_COOKIE, cookie.toString());
+            // Keep the token out of the JSON body: page scripts must never be able to read it.
+            return builder.header(HttpHeaders.SET_COOKIE, cookie.toString()).body(response.withoutRefreshToken());
         }
         return builder.body(response);
     }
