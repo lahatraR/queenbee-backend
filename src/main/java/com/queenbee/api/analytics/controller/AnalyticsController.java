@@ -7,6 +7,7 @@ import com.queenbee.api.analytics.dto.SiteMapPointResponse;
 import com.queenbee.api.analytics.service.AnalyticsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -15,8 +16,13 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Dashboards for the coordinator (own site, CDC UC-C01), the manager (all sites,
+ * CDC UC-G01) and the administrator. Data is scoped by {@code PerimetreService}.
+ */
 @RestController
 @RequestMapping("/api/v1/analytics")
+@PreAuthorize("hasAnyRole('COORDINATEUR','GESTIONNAIRE','ADMINISTRATEUR')")
 @Tag(name = "Analytics", description = "Operational KPIs, site comparisons, and GIS map data")
 public class AnalyticsController {
 
