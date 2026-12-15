@@ -1,6 +1,7 @@
 package com.queenbee.api.common;
 
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.queenbee.api.auth.service.AccountLockedException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +11,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
@@ -109,6 +111,27 @@ public class GlobalExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
         problem.setTitle("Forbidden");
         problem.setType(URI.create("https://queenbee.api/errors/forbidden"));
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    /** Locked after too many failed attempts: 423, with the unlock time for the login screen. */
+    @ExceptionHandler(AccountLockedException.class)
+    public ProblemDetail handleAccountLocked(AccountLockedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.LOCKED, ex.getMessage());
+        problem.setTitle("Account locked");
+        problem.setType(URI.create("https://queenbee.api/errors/account-locked"));
+        problem.setProperty("lockedUntil", ex.getLockedUntil());
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    /** Deactivated by an administrator: retrying cannot help, so 403 rather than 401. */
+    @ExceptionHandler(DisabledException.class)
+    public ProblemDetail handleAccountDisabled(DisabledException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setTitle("Account disabled");
+        problem.setType(URI.create("https://queenbee.api/errors/account-disabled"));
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }

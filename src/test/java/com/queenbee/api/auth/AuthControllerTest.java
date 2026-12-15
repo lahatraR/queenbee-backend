@@ -2,6 +2,7 @@ package com.queenbee.api.auth;
 
 import com.queenbee.api.auth.dto.AuthDtos.AuthResponse;
 import com.queenbee.api.auth.dto.AuthDtos.UserSummary;
+import com.queenbee.api.auth.service.AccountLockedException;
 import com.queenbee.api.auth.service.AuthService;
 import com.queenbee.api.auth.service.AuthService.SessionResult;
 import com.queenbee.api.common.GlobalExceptionHandler;
@@ -15,9 +16,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
@@ -70,6 +73,34 @@ class AuthControllerTest {
     }
 
     @Test
+    void login_lockedAccount_returns423WithUnlockTime() throws Exception {
+        Instant lockedUntil = Instant.parse("2026-12-15T10:15:00Z");
+        when(authService.login(any())).thenThrow(new AccountLockedException(lockedUntil));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"api@queenbee.org","password":"secret"}
+                                """))
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.type").value("https://queenbee.api/errors/account-locked"))
+                .andExpect(jsonPath("$.lockedUntil").exists());
+    }
+
+    @Test
+    void login_disabledAccount_returns403() throws Exception {
+        when(authService.login(any())).thenThrow(new DisabledException("Account is disabled"));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"api@queenbee.org","password":"secret"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.type").value("https://queenbee.api/errors/account-disabled"));
+    }
+
+    @Test
     void login_invalidCredentials_returns401ProblemDetail() throws Exception {
         when(authService.login(any())).thenThrow(new BadCredentialsException("Invalid email or password"));
 
@@ -97,7 +128,7 @@ class AuthControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("qb_refresh_token=mfa-refresh")))
-                .andExpect(jsonPath("$.accessToken").value("mfa-access-jwt"));
+                .andExpect(jsonPath("$.accessToken").value("mfa-access-jwt"))
     }
 
     @Test

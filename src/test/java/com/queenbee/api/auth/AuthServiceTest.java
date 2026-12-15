@@ -19,7 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.LockedException;
+import com.queenbee.api.auth.service.AccountLockedException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -123,11 +123,12 @@ class AuthServiceTest {
         user.setTentativesEchouees(4);
         when(utilisateurRepository.findByEmailIgnoreCase("api@queenbee.org")).thenReturn(Optional.of(user));
 
-        assertThrows(BadCredentialsException.class, () -> authService.login(
+        AccountLockedException locked = assertThrows(AccountLockedException.class, () -> authService.login(
                 new LoginRequest("api@queenbee.org", "wrong-pass", null, Plateforme.WEB, null, null)));
 
         assertEquals(5, user.getTentativesEchouees());
         assertNotNull(user.getBloqueJusquA());
+        assertEquals(user.getBloqueJusquA(), locked.getLockedUntil());
         verify(utilisateurRepository).save(user);
     }
 
@@ -137,7 +138,7 @@ class AuthServiceTest {
         locked.setBloqueJusquA(Instant.now().plusSeconds(300));
         when(utilisateurRepository.findByEmailIgnoreCase("locked@queenbee.org")).thenReturn(Optional.of(locked));
 
-        assertThrows(LockedException.class, () -> authService.login(
+        assertThrows(AccountLockedException.class, () -> authService.login(
                 new LoginRequest("locked@queenbee.org", "secret123", null, Plateforme.WEB, null, null)));
 
         Utilisateur disabled = buildUser(Role.APICULTEUR, "secret123");
@@ -207,11 +208,12 @@ class AuthServiceTest {
         user.setTentativesEchouees(4);
         when(utilisateurRepository.findById(user.getIdUtilisateur())).thenReturn(Optional.of(user));
 
-        assertThrows(BadCredentialsException.class, () -> authService.verifyMfa(
+        AccountLockedException locked = assertThrows(AccountLockedException.class, () -> authService.verifyMfa(
                 new MfaVerifyRequest(mfaTokenFor(user), wrongCode(), null, Plateforme.WEB, null, null)));
 
         assertEquals(5, user.getTentativesEchouees());
         assertNotNull(user.getBloqueJusquA());
+        assertEquals(user.getBloqueJusquA(), locked.getLockedUntil());
     }
 
     @Test

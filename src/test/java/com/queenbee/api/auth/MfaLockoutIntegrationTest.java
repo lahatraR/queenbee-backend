@@ -18,6 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -63,12 +64,15 @@ class MfaLockoutIntegrationTest extends AbstractIntegrationTest {
 
         // Entering the password again must not give a fresh set of MFA attempts.
         mfaToken = loginAndGetMfaToken();
-        for (int i = 0; i < 2; i++) {
-            verifyMfa(mfaToken, wrongCode()).andExpect(status().isUnauthorized());
-        }
+        verifyMfa(mfaToken, wrongCode()).andExpect(status().isUnauthorized());
+        // The fifth failure locks the account and says so, with the unlock time.
+        verifyMfa(mfaToken, wrongCode())
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.type").value("https://queenbee.api/errors/account-locked"))
+                .andExpect(jsonPath("$.lockedUntil").exists());
 
         verifyMfa(mfaToken, totpService.generateCode(MFA_SECRET, Instant.now()))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isLocked());
         Map<String, Object> account = jdbcTemplate.queryForMap(
                 "SELECT tentatives_echouees, bloque_jusqu_a FROM queenbee.utilisateur WHERE email = ?", email);
         assertThat(account.get("tentatives_echouees")).isEqualTo(5);

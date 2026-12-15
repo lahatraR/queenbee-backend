@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -92,8 +91,7 @@ public class AuthService {
         assertAccountActiveAndUnlocked(user, now);
 
         if (!passwordEncoder.matches(request.password(), user.getMotDePasseHash())) {
-            recordFailedAttempt(user, now);
-            throw new BadCredentialsException("Invalid email or password");
+            throw failedAttempt(user, now, "Invalid email or password");
         }
 
         if (user.getRole().requiresMfa()) {
@@ -130,8 +128,7 @@ public class AuthService {
             throw new BadCredentialsException("MFA is not configured for this account");
         }
         if (!totpService.verifyCode(user.getMfaSecretChiffre(), request.code(), now)) {
-            recordFailedAttempt(user, now);
-            throw new BadCredentialsException("Invalid MFA code");
+            throw failedAttempt(user, now, "Invalid MFA code");
         }
 
         resetFailedAttempts(user);
@@ -286,14 +283,18 @@ public class AuthService {
     /**
      * Counts a wrong password or MFA code. Failures of both factors add up, and the
      * {@value #MAX_FAILED_ATTEMPTS}th in a row locks the account for {@link #LOCK_DURATION}.
+     * Returns the error to throw: the attempt that triggers the lock already reports it.
      */
-    private void recordFailedAttempt(Utilisateur user, Instant now) {
+    private AuthenticationException failedAttempt(Utilisateur user, Instant now, String message) {
         int attempts = user.getTentativesEchouees() + 1;
         user.setTentativesEchouees(attempts);
-        if (attempts >= MAX_FAILED_ATTEMPTS) {
-            user.setBloqueJusquA(now.plus(LOCK_DURATION));
+        if (attempts < MAX_FAILED_ATTEMPTS) {
+            utilisateurRepository.save(user);
+            return new BadCredentialsException(message);
         }
+        user.setBloqueJusquA(now.plus(LOCK_DURATION));
         utilisateurRepository.save(user);
+        return new AccountLockedException(user.getBloqueJusquA());
     }
 
     /** Clears the failure counter once the user is fully authenticated. */
@@ -310,7 +311,7 @@ public class AuthService {
             throw new DisabledException("Account is disabled");
         }
         if (user.getBloqueJusquA() != null && user.getBloqueJusquA().isAfter(now)) {
-            throw new LockedException("Account is temporarily locked");
+            throw new AccountLockedException(user.getBloqueJusquA());
         }
     }
 
