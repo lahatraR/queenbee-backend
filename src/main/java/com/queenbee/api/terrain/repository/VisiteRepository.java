@@ -59,9 +59,9 @@ public interface VisiteRepository extends JpaRepository<Visite, UUID> {
     @Query(
             value = """
                     SELECT v.* FROM queenbee.visite v
-                    WHERE (:since IS NULL
-                           OR v.date_realisation >= :since
-                           OR v.visite_annulee_le >= :since)
+                    WHERE (CAST(:since AS timestamptz) IS NULL
+                           OR v.date_realisation >= CAST(:since AS timestamptz)
+                           OR v.visite_annulee_le >= CAST(:since AS timestamptz))
                     ORDER BY v.id_visite
                     """,
             nativeQuery = true
@@ -73,9 +73,9 @@ public interface VisiteRepository extends JpaRepository<Visite, UUID> {
                     SELECT v.* FROM queenbee.visite v
                     JOIN queenbee.ruche r ON r.id_ruche = v.id_ruche
                     WHERE r.id_site IN :siteIds
-                      AND (:since IS NULL
-                           OR v.date_realisation >= :since
-                           OR v.visite_annulee_le >= :since)
+                      AND (CAST(:since AS timestamptz) IS NULL
+                           OR v.date_realisation >= CAST(:since AS timestamptz)
+                           OR v.visite_annulee_le >= CAST(:since AS timestamptz))
                     ORDER BY v.id_visite
                     """,
             nativeQuery = true

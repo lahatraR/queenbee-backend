@@ -39,7 +39,7 @@ public interface RecolteRepository extends JpaRepository<Recolte, UUID> {
     @Query(
             value = """
                     SELECT rec.* FROM queenbee.recolte rec
-                    WHERE (:since IS NULL OR rec.date_decision >= :since)
+                    WHERE (CAST(:since AS timestamptz) IS NULL OR rec.date_decision >= CAST(:since AS timestamptz))
                     ORDER BY rec.date_recolte DESC, rec.id_recolte
                     """,
             nativeQuery = true
@@ -51,7 +51,7 @@ public interface RecolteRepository extends JpaRepository<Recolte, UUID> {
                     SELECT rec.* FROM queenbee.recolte rec
                     JOIN queenbee.ruche r ON r.id_ruche = rec.id_ruche
                     WHERE r.id_site IN :siteIds
-                      AND (:since IS NULL OR rec.date_decision >= :since)
+                      AND (CAST(:since AS timestamptz) IS NULL OR rec.date_decision >= CAST(:since AS timestamptz))
                     ORDER BY rec.date_recolte DESC, rec.id_recolte
                     """,
             nativeQuery = true

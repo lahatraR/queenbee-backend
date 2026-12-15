@@ -3,6 +3,8 @@ package com.queenbee.api.sync;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.queenbee.api.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
@@ -10,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -47,6 +50,25 @@ class SyncApiIntegrationTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(pushJson(UUID.randomUUID(), registerDevice(TestUser.APICULTEUR_AWA), Seed.RUCHE_FATOU)))
                 .andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @EnumSource(TestUser.class)
+    void everyRoleCanPullWithoutCursor(TestUser user) throws Exception {
+        mockMvc.perform(get("/api/v1/sync/pull").header("Authorization", bearer(user)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nouveauCurseur").exists());
+    }
+
+    @Test
+    void pullWithCursorReturnsOnlyRecentChanges() throws Exception {
+        mockMvc.perform(get("/api/v1/sync/pull")
+                        .param("curseur", "2099-01-01T00:00:00Z")
+                        .header("Authorization", bearer(TestUser.COORDINATEUR_SITE1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.visites").isEmpty())
+                .andExpect(jsonPath("$.recoltes").isEmpty())
+                .andExpect(jsonPath("$.deplacements").isEmpty());
     }
 
     private UUID registerDevice(TestUser user) throws Exception {

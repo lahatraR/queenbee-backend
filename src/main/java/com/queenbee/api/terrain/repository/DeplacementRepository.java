@@ -19,10 +19,10 @@ public interface DeplacementRepository extends JpaRepository<Deplacement, UUID> 
     @Query(
             value = """
                     SELECT d.* FROM queenbee.deplacement d
-                    WHERE (:since IS NULL
-                           OR d.date_debut_deplacement >= :since
-                           OR d.date_fin_deplacement >= :since
-                           OR d.deplacement_annule_le >= :since)
+                    WHERE (CAST(:since AS timestamptz) IS NULL
+                           OR d.date_debut_deplacement >= CAST(:since AS timestamptz)
+                           OR d.date_fin_deplacement >= CAST(:since AS timestamptz)
+                           OR d.deplacement_annule_le >= CAST(:since AS timestamptz))
                     ORDER BY d.date_debut_deplacement DESC, d.id_deplacement
                     """,
             nativeQuery = true
@@ -34,10 +34,10 @@ public interface DeplacementRepository extends JpaRepository<Deplacement, UUID> 
                     SELECT d.* FROM queenbee.deplacement d
                     JOIN queenbee.ruche r ON r.id_ruche = d.id_ruche
                     WHERE r.id_site IN :siteIds
-                      AND (:since IS NULL
-                           OR d.date_debut_deplacement >= :since
-                           OR d.date_fin_deplacement >= :since
-                           OR d.deplacement_annule_le >= :since)
+                      AND (CAST(:since AS timestamptz) IS NULL
+                           OR d.date_debut_deplacement >= CAST(:since AS timestamptz)
+                           OR d.date_fin_deplacement >= CAST(:since AS timestamptz)
+                           OR d.deplacement_annule_le >= CAST(:since AS timestamptz))
                     ORDER BY d.date_debut_deplacement DESC, d.id_deplacement
                     """,
             nativeQuery = true
