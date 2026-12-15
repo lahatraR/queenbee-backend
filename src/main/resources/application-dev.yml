@@ -3,6 +3,9 @@
 spring:
   datasource:
     password: ${POSTGRES_PASSWORD:change-me}
+  flyway:
+    # Demo data (sites, accounts, hives…) on top of the production migrations.
+    locations: classpath:db/migration,classpath:db/dev-data
   jpa:
     show-sql: false
     properties:

@@ -52,6 +52,23 @@ cp .env.example .env
 docker compose -f deploy/docker/compose.yml up -d
 ```
 
+### Comptes de démo (dev uniquement)
+
+Avec les profils `dev` et `test`, Flyway charge aussi le jeu d'essai de `src/main/resources/db/dev-data` : sites, coopératives, ruches, mesures et comptes. Ces données ne sont jamais chargées en production.
+
+| Compte | Rôle | MFA |
+|---|---|---|
+| `awa.diatta@example.org` | Apicultrice | non |
+| `fatou.badji@example.org` | Apicultrice | non |
+| `moussa.sane@example.org` | Coordinateur (Casamance) | oui |
+| `claire.kouame@example.org` | Gestionnaire | oui |
+| `admin@beeafrica.example` | Administrateur | oui |
+
+- Mot de passe de tous les comptes : `QueenBee2026!`
+- Secret TOTP des comptes avec MFA : `BAOAAXBI7B2RTI7SAEYQ35IJCKUR6JRN`, à ajouter dans une application d'authentification (Google Authenticator, Aegis…). Il n'est déchiffrable qu'avec la `MFA_ENCRYPTION_KEY` de `.env.example`.
+
+Après une modification du jeu d'essai ou des migrations V1 à V4, recréer la base locale une fois : `docker compose -f deploy/docker/compose.yml down -v`.
+
 ## Branches et environnements
 
 | Branche | Environnement | Déploiement |
