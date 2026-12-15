@@ -23,9 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
+/**
+ * Impact reports are produced by the manager (CDC UC-G02); the administrator
+ * keeps access for support.
+ */
 @RestController
 @RequestMapping("/api/v1/rapports")
-@PreAuthorize("hasAnyRole('COORDINATEUR','GESTIONNAIRE','ADMINISTRATEUR')")
+@PreAuthorize("hasAnyRole('GESTIONNAIRE','ADMINISTRATEUR')")
 @Tag(name = "Rapports d'Impact", description = "Impact report generation, PDF download, and email dispatch")
 public class RapportController {
 
