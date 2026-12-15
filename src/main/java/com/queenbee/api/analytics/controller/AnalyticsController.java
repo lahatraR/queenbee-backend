@@ -5,9 +5,9 @@ import com.queenbee.api.analytics.dto.SiteComparisonResponse;
 import com.queenbee.api.analytics.dto.SiteMapPointResponse;
 import com.queenbee.api.analytics.service.AnalyticsService;
 import com.queenbee.api.security.AuthenticatedUser;
+import com.queenbee.api.security.CoordinatorManagerOrAdmin;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,7 +23,7 @@ import java.util.UUID;
  */
 @RestController
 @RequestMapping("/api/v1/analytics")
-@PreAuthorize("hasAnyRole('COORDINATEUR','GESTIONNAIRE','ADMINISTRATEUR')")
+@CoordinatorManagerOrAdmin
 @Tag(name = "Analytics", description = "Operational KPIs, site comparisons, and GIS map data")
 public class AnalyticsController {
 

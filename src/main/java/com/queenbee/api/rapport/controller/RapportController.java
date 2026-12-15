@@ -5,6 +5,7 @@ import com.queenbee.api.rapport.dto.RapportResponse;
 import com.queenbee.api.rapport.dto.SendRapportRequest;
 import com.queenbee.api.rapport.service.RapportService;
 import com.queenbee.api.security.AuthenticatedUser;
+import com.queenbee.api.security.ManagerOrAdmin;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -12,7 +13,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,7 +30,7 @@ import java.util.UUID;
  */
 @RestController
 @RequestMapping("/api/v1/rapports")
-@PreAuthorize("hasAnyRole('GESTIONNAIRE','ADMINISTRATEUR')")
+@ManagerOrAdmin
 @Tag(name = "Rapports d'Impact", description = "Impact report generation, PDF download, and email dispatch")
 public class RapportController {
 

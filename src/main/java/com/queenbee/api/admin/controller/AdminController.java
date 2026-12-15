@@ -9,6 +9,7 @@ import com.queenbee.api.admin.dto.UpdateUserStatusRequest;
 import com.queenbee.api.admin.dto.UserAdminResponse;
 import com.queenbee.api.admin.service.AdminService;
 import com.queenbee.api.common.PageResponse;
+import com.queenbee.api.security.AdminOnly;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -19,7 +20,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,7 +36,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/admin")
-@PreAuthorize("hasRole('ADMINISTRATEUR')")
+@AdminOnly
 @Tag(name = "Administration", description = "User management, audit logs, and infrastructure monitoring")
 public class AdminController {
 

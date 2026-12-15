@@ -13,6 +13,8 @@ import com.queenbee.api.alerte.service.AlerteService;
 import com.queenbee.api.alerte.service.NotificationService;
 import com.queenbee.api.common.PageResponse;
 import com.queenbee.api.security.AuthenticatedUser;
+import com.queenbee.api.security.CoordinatorManagerOrAdmin;
+import com.queenbee.api.security.ManagerOrAdmin;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -20,7 +22,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -72,7 +73,7 @@ public class AlerteController {
     }
 
     @PatchMapping("/alertes/{id}")
-    @PreAuthorize("hasAnyRole('COORDINATEUR','GESTIONNAIRE','ADMINISTRATEUR')")
+    @CoordinatorManagerOrAdmin
     @Operation(summary = "Acknowledge or close an alert")
     public AlerteResponse updateAlerte(
             @AuthenticationPrincipal AuthenticatedUser user,
@@ -99,7 +100,7 @@ public class AlerteController {
 
     @PostMapping("/alertes")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('COORDINATEUR','GESTIONNAIRE','ADMINISTRATEUR')")
+    @CoordinatorManagerOrAdmin
     @Operation(summary = "Create an alert manually or from supervision/AI")
     public AlerteResponse createAlerte(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody CreateAlerteRequest request) {
         return alerteService.createAlerte(
@@ -125,14 +126,14 @@ public class AlerteController {
     }
 
     @GetMapping("/admin/seuils")
-    @PreAuthorize("hasAnyRole('COORDINATEUR','GESTIONNAIRE','ADMINISTRATEUR')")
+    @CoordinatorManagerOrAdmin
     @Operation(summary = "List alert thresholds")
     public List<SeuilResponse> getSeuils(@RequestParam(required = false) UUID siteId) {
         return alerteService.getSeuils(siteId);
     }
 
     @PutMapping("/admin/seuils")
-    @PreAuthorize("hasAnyRole('GESTIONNAIRE','ADMINISTRATEUR')")
+    @ManagerOrAdmin
     @Operation(summary = "Create or update an alert threshold")
     public SeuilResponse upsertSeuil(@Valid @RequestBody UpsertSeuilRequest request) {
         return alerteService.upsertSeuil(request);

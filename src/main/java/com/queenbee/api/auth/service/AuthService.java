@@ -10,7 +10,6 @@ import com.queenbee.api.auth.dto.AuthDtos.UserProfileResponse;
 import com.queenbee.api.auth.dto.AuthDtos.UserSummary;
 import com.queenbee.api.common.PerimetreService;
 import com.queenbee.api.common.ResourceNotFoundException;
-import com.queenbee.api.common.Role;
 import com.queenbee.api.security.AuthenticatedUser;
 import com.queenbee.api.security.JwtService;
 import io.jsonwebtoken.JwtException;
@@ -97,7 +96,7 @@ public class AuthService {
             throw new BadCredentialsException("Invalid email or password");
         }
 
-        if (user.getRole() != Role.APICULTEUR) {
+        if (user.getRole().requiresMfa()) {
             // The counter is reset only once the MFA code is accepted: resetting it here
             // would let anyone with the password retry MFA codes without limit.
             String mfaToken = jwtService.generateMfaChallengeToken(
@@ -164,7 +163,8 @@ public class AuthService {
         appareil.setSessionExpireLe(now.plus(refreshDaysFor(appareil.getPlateforme()), ChronoUnit.DAYS));
         appareilRepository.save(appareil);
 
-        boolean mfaVerified = user.getRole() != Role.APICULTEUR;
+        // A privileged user only holds a refresh token after passing MFA at login.
+        boolean mfaVerified = user.getRole().requiresMfa();
         String accessToken = jwtService.generateAccessToken(
                 user.getIdUtilisateur(), user.getRole(), user.getEmail(), mfaVerified);
         AuthResponse response = new AuthResponse(

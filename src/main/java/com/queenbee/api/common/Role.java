@@ -9,6 +9,11 @@ public enum Role {
     GESTIONNAIRE,
     ADMINISTRATEUR;
 
+    /** Privileged roles must enter a TOTP code after their password (CDC 8.2). */
+    public boolean requiresMfa() {
+        return this != APICULTEUR;
+    }
+
     public String asAuthority() {
         return "ROLE_" + name();
     }

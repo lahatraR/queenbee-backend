@@ -1,6 +1,5 @@
 package com.queenbee.api.security;
 
-import com.queenbee.api.common.Role;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -47,7 +46,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (!token.isEmpty() && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
                 AuthenticatedUser user = jwtService.extractUser(token);
-                if (user.role() == Role.APICULTEUR || user.mfaVerified()) {
+                if (!user.role().requiresMfa() || user.mfaVerified()) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
