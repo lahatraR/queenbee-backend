@@ -25,6 +25,9 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Behind a reverse proxy, take the client IP and scheme from X-Forwarded-* headers,
+  # but only when they come from a trusted internal address (Tomcat RemoteIpValve).
+  forward-headers-strategy: native
 
 management:
   endpoints:

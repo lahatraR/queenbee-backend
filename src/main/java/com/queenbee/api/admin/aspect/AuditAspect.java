@@ -17,6 +17,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -106,20 +107,20 @@ public class AuditAspect {
         return null;
     }
 
+    /**
+     * The client address as resolved by Tomcat. Behind a reverse proxy, Tomcat replaces it
+     * with the X-Forwarded-For value only when the proxy is a trusted internal address
+     * ({@code server.forward-headers-strategy: native}); the raw header is never read here,
+     * because any client can set it.
+     */
     private InetAddress extractIp(HttpServletRequest request) {
-        if (request == null) {
-            return null;
-        }
-        String forwarded = request.getHeader("X-Forwarded-For");
-        String ip = (forwarded != null && !forwarded.isBlank())
-                ? forwarded.split(",")[0].trim()
-                : request.getRemoteAddr();
-        if (ip == null || ip.isBlank()) {
+        if (request == null || request.getRemoteAddr() == null) {
             return null;
         }
         try {
-            return InetAddress.getByName(ip);
-        } catch (Exception ignored) {
+            // getRemoteAddr() is a literal IP address, so no DNS lookup happens.
+            return InetAddress.getByName(request.getRemoteAddr());
+        } catch (UnknownHostException ex) {
             return null;
         }
     }

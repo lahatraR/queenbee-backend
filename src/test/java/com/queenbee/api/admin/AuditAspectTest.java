@@ -78,6 +78,26 @@ class AuditAspectTest {
     }
 
     @Test
+    void logMutation_ignoresClientSuppliedForwardedHeader() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/ruches");
+        request.setRemoteAddr("198.51.100.20");
+        request.addHeader("X-Forwarded-For", "203.0.113.7");
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+
+        JoinPoint jp = mock(JoinPoint.class);
+        Signature sig = mock(Signature.class);
+        when(jp.getTarget()).thenReturn(new DummyAlerteController());
+        when(jp.getSignature()).thenReturn(sig);
+        when(sig.getName()).thenReturn("createRuche");
+
+        auditAspect.logMutation(jp, null);
+
+        ArgumentCaptor<JournalAudit> captor = ArgumentCaptor.forClass(JournalAudit.class);
+        verify(journalAuditRepository).save(captor.capture());
+        assertThat(captor.getValue().getAdresseIp().getHostAddress()).isEqualTo("198.51.100.20");
+    }
+
+    @Test
     void logMutation_skipsNonApiV1Requests() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/actuator/refresh");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
