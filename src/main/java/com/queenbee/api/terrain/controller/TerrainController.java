@@ -1,6 +1,7 @@
 package com.queenbee.api.terrain.controller;
 
 import com.queenbee.api.common.PageResponse;
+import com.queenbee.api.security.AuthenticatedUser;
 import com.queenbee.api.terrain.dto.TerrainDtos.CreateDeplacementRequest;
 import com.queenbee.api.terrain.dto.TerrainDtos.CreateInspectionRequest;
 import com.queenbee.api.terrain.dto.TerrainDtos.CreateRecolteRequest;
@@ -17,8 +18,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import com.queenbee.api.security.CurrentUser;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,14 +50,14 @@ public class TerrainController {
 
     @GetMapping("/visites")
     public ResponseEntity<PageResponse<VisiteResponse>> listVisites(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @RequestParam(name = "idRuche", required = false) UUID idRuche,
             @RequestParam(name = "aFaire", defaultValue = "false") boolean onlyPending,
             @PageableDefault(size = 20) Pageable pageable
     ) {
         return ResponseEntity.ok(terrainService.listVisites(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 idRuche,
                 onlyPending,
                 pageable
@@ -66,12 +66,12 @@ public class TerrainController {
 
     @PostMapping("/visites")
     public ResponseEntity<VisiteResponse> createVisite(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody CreateVisiteRequest request
     ) {
         VisiteResponse created = terrainService.createVisite(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 request
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -79,13 +79,13 @@ public class TerrainController {
 
     @PatchMapping("/visites/{id}")
     public ResponseEntity<VisiteResponse> updateVisite(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @Valid @RequestBody PatchVisiteRequest request
     ) {
         return ResponseEntity.ok(terrainService.updateVisite(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 id,
                 request
         ));
@@ -93,12 +93,12 @@ public class TerrainController {
 
     @PostMapping("/inspections")
     public ResponseEntity<VisiteResponse> createInspection(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody CreateInspectionRequest request
     ) {
         VisiteResponse created = terrainService.createInspection(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 request
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -106,13 +106,13 @@ public class TerrainController {
 
     @GetMapping("/ruches/{id}/inspections")
     public ResponseEntity<PageResponse<VisiteResponse>> listHiveInspections(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @PageableDefault(size = 20) Pageable pageable
     ) {
         return ResponseEntity.ok(terrainService.listInspectionsForHive(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 id,
                 pageable
         ));
@@ -120,14 +120,14 @@ public class TerrainController {
 
     @PostMapping(value = "/inspections/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PhotoVisiteResponse> uploadInspectionPhoto(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @RequestPart("file") MultipartFile file,
             @RequestParam(name = "priseLe", required = false) Instant priseLe
     ) {
         PhotoVisiteResponse uploaded = terrainService.uploadInspectionPhoto(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 id,
                 file,
                 priseLe
@@ -137,12 +137,12 @@ public class TerrainController {
 
     @PostMapping("/recoltes")
     public ResponseEntity<RecolteResponse> createRecolte(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody CreateRecolteRequest request
     ) {
         RecolteResponse created = terrainService.createRecolte(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 request
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
@@ -150,14 +150,14 @@ public class TerrainController {
 
     @GetMapping("/recoltes")
     public ResponseEntity<PageResponse<RecolteResponse>> listRecoltes(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @RequestParam(name = "idRuche", required = false) UUID idRuche,
             @RequestParam(name = "decision", required = false) DecisionRecolte decision,
             @PageableDefault(size = 20) Pageable pageable
     ) {
         return ResponseEntity.ok(terrainService.listRecoltes(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 idRuche,
                 decision,
                 pageable
@@ -166,13 +166,13 @@ public class TerrainController {
 
     @PatchMapping("/recoltes/{id}/validation")
     public ResponseEntity<RecolteResponse> validateRecolte(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @Valid @RequestBody ValidateRecolteRequest request
     ) {
         return ResponseEntity.ok(terrainService.validateRecolte(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 id,
                 request
         ));
@@ -180,13 +180,13 @@ public class TerrainController {
 
     @PostMapping("/ruches/{id}/deplacements")
     public ResponseEntity<DeplacementResponse> createDeplacement(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @Valid @RequestBody CreateDeplacementRequest request
     ) {
         DeplacementResponse created = terrainService.createDeplacement(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 id,
                 request
         );

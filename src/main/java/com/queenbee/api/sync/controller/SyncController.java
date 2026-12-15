@@ -1,6 +1,7 @@
 package com.queenbee.api.sync.controller;
 
 import com.queenbee.api.common.PageResponse;
+import com.queenbee.api.security.AuthenticatedUser;
 import com.queenbee.api.sync.dto.SyncDtos.ConflitSyncResponse;
 import com.queenbee.api.sync.dto.SyncDtos.ResolveConflitRequest;
 import com.queenbee.api.sync.dto.SyncDtos.SyncPullResponse;
@@ -10,8 +11,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import com.queenbee.api.security.CurrentUser;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,25 +41,25 @@ public class SyncController {
 
     @PostMapping("/push")
     public ResponseEntity<SyncPushResponse> push(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody SyncPushRequest request
     ) {
         return ResponseEntity.ok(syncService.push(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 request
         ));
     }
 
     @GetMapping("/pull")
     public ResponseEntity<SyncPullResponse> pull(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @RequestParam(name = "curseur", required = false) Instant curseur,
             @RequestParam(name = "entites", required = false) List<TypeObjetConflit> entites
     ) {
         return ResponseEntity.ok(syncService.pull(
-                CurrentUser.id(authentication),
-                CurrentUser.role(authentication),
+                user.id(),
+                user.role(),
                 curseur,
                 entites
         ));

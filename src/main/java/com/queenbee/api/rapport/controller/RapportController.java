@@ -1,10 +1,10 @@
 package com.queenbee.api.rapport.controller;
 
-import com.queenbee.api.alerte.service.AuthContextHelper;
 import com.queenbee.api.rapport.dto.CreateRapportRequest;
 import com.queenbee.api.rapport.dto.RapportResponse;
 import com.queenbee.api.rapport.dto.SendRapportRequest;
 import com.queenbee.api.rapport.service.RapportService;
+import com.queenbee.api.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,31 +35,29 @@ import java.util.UUID;
 public class RapportController {
 
     private final RapportService rapportService;
-    private final AuthContextHelper authContext;
 
-    public RapportController(RapportService rapportService, AuthContextHelper authContext) {
+    public RapportController(RapportService rapportService) {
         this.rapportService = rapportService;
-        this.authContext = authContext;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Generate an impact report")
-    public RapportResponse createRapport(@Valid @RequestBody CreateRapportRequest request) {
+    public RapportResponse createRapport(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody CreateRapportRequest request) {
         return rapportService.createRapport(
-                authContext.currentUserId(),
-                authContext.currentUserRole(),
+                user.id(),
+                user.role(),
                 request
         );
     }
 
     @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     @Operation(summary = "Download impact report as PDF")
-    public ResponseEntity<byte[]> downloadPdf(@PathVariable UUID id) {
+    public ResponseEntity<byte[]> downloadPdf(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
         byte[] pdf = rapportService.generatePdf(
                 id,
-                authContext.currentUserId(),
-                authContext.currentUserRole()
+                user.id(),
+                user.role()
         );
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"rapport-" + id + ".pdf\"")
@@ -69,12 +68,13 @@ public class RapportController {
     @PostMapping("/{id}/envoi")
     @Operation(summary = "Send impact report to recipients")
     public RapportResponse sendRapport(
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @Valid @RequestBody SendRapportRequest request) {
         return rapportService.sendRapport(
                 id,
-                authContext.currentUserId(),
-                authContext.currentUserRole(),
+                user.id(),
+                user.role(),
                 request
         );
     }

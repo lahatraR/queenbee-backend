@@ -1,13 +1,13 @@
 package com.queenbee.api.ruche.controller;
 
 import com.queenbee.api.common.PageResponse;
+import com.queenbee.api.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
-import com.queenbee.api.security.CurrentUser;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,48 +43,48 @@ public class RucheController {
 
     @GetMapping
     public PageResponse<RucheResponse> listRuches(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @RequestParam(required = false) UUID siteId,
             @PageableDefault(size = 20, sort = "codeRuche") Pageable pageable) {
-        return rucheService.listRuches(CurrentUser.id(authentication), CurrentUser.role(authentication), siteId, pageable);
+        return rucheService.listRuches(user.id(), user.role(), siteId, pageable);
     }
 
     @GetMapping("/{id}")
-    public RucheResponse getRuche(Authentication authentication, @PathVariable UUID id) {
-        return rucheService.getRucheById(CurrentUser.id(authentication), CurrentUser.role(authentication), id);
+    public RucheResponse getRuche(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        return rucheService.getRucheById(user.id(), user.role(), id);
     }
 
     @GetMapping("/qr/{code}")
-    public RucheResponse getRucheByQr(Authentication authentication, @PathVariable String code) {
-        return rucheService.getRucheByQrCode(CurrentUser.id(authentication), CurrentUser.role(authentication), code);
+    public RucheResponse getRucheByQr(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable String code) {
+        return rucheService.getRucheByQrCode(user.id(), user.role(), code);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RucheResponse createRuche(Authentication authentication, @Valid @RequestBody CreateRucheRequest request) {
-        return rucheService.createRuche(CurrentUser.id(authentication), CurrentUser.role(authentication), request);
+    public RucheResponse createRuche(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody CreateRucheRequest request) {
+        return rucheService.createRuche(user.id(), user.role(), request);
     }
 
     @PutMapping("/{id}")
     public RucheResponse updateRuche(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @Valid @RequestBody UpdateRucheRequest request) {
-        return rucheService.updateRuche(CurrentUser.id(authentication), CurrentUser.role(authentication), id, request);
+        return rucheService.updateRuche(user.id(), user.role(), id, request);
     }
 
     @GetMapping("/{id}/mesures")
     public List<MesureResponse> getMesures(
-            Authentication authentication,
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable UUID id,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant de,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant a,
             @RequestParam(required = false) String pas) {
-        return mesureService.getMesures(CurrentUser.id(authentication), CurrentUser.role(authentication), id, de, a, pas);
+        return mesureService.getMesures(user.id(), user.role(), id, de, a, pas);
     }
 
     @GetMapping("/{id}/predictions")
-    public List<PredictionResponse> getPredictions(Authentication authentication, @PathVariable UUID id) {
-        return rucheService.getPredictions(CurrentUser.id(authentication), CurrentUser.role(authentication), id);
+    public List<PredictionResponse> getPredictions(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        return rucheService.getPredictions(user.id(), user.role(), id);
     }
 }
