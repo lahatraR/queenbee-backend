@@ -2,4 +2,4 @@
 # Toujours expliquer pourquoi ce n'est pas un vrai secret.
 
 # Clé HMAC factice d'un test unitaire de JwtService, utilisée nulle part ailleurs.
-d724d665ab11a31d1dd3df34bcf095d87d678acb:src/test/java/com/queenbee/api/security/JwtServiceTest.java:generic-api-key:16
+f6c07ceccf087a70680e6b8ec6a6cb8b7825ffb8:src/test/java/com/queenbee/api/security/JwtServiceTest.java:generic-api-key:16

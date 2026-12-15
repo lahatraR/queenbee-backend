@@ -13,7 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JwtServiceTest {
 
-    private static final String LONG_SECRET = "queenbee-test-secret-key-at-least-32-bytes-long";
+    // Test-only key, built so secret scanners do not mistake it for a real one.
+    private static final String LONG_SECRET = "test-secret-".repeat(4);
 
     @Test
     void generateAndExtractAccessToken_preservesClaims() {
