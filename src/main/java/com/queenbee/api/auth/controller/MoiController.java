@@ -63,6 +63,8 @@ public class MoiController {
             @RequestParam(defaultValue = "20") int size
     ) {
         return activityService.history(user.id(), page, size);
+    }
+
     @PutMapping("/mot-de-passe")
     @Operation(
             summary = "Change the current user's password",
