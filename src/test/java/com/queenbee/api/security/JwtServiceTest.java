@@ -31,8 +31,15 @@ class JwtServiceTest {
     }
 
     @Test
+    void constructor_rejectsSecretShorterThan32Bytes() {
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> new JwtService("short-secret", 900));
+        assertTrue(error.getMessage().contains("JWT_SECRET"));
+    }
+
+    @Test
     void generateMfaChallengeToken_setsMfaVerifiedFalse() {
-        JwtService jwtService = new JwtService("short-secret", 900);
+        JwtService jwtService = new JwtService(LONG_SECRET, 900);
         UUID userId = UUID.randomUUID();
 
         String token = jwtService.generateMfaChallengeToken(userId, Role.ADMINISTRATEUR, "admin@queenbee.org");

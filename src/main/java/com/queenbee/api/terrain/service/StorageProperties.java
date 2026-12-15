@@ -12,7 +12,7 @@ public class StorageProperties {
 
     private String endpoint = "http://localhost:9000";
     private String accessKey = "queenbee";
-    private String secretKey = "change-me";
+    private String secretKey;
     private String bucket = "queenbee-photos";
     private String localFallbackDir = System.getProperty("java.io.tmpdir") + "/queenbee-photos";
 

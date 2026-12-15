@@ -12,3 +12,7 @@ queenbee:
     enabled: false
   jwt:
     secret: test-jwt-secret-key-for-integration-tests-minimum-32-bytes
+  mfa:
+    encryption-key: test-mfa-key-for-integration-tests-minimum-32-bytes
+  storage:
+    secret-key: test-minio-secret

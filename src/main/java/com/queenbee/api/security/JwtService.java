@@ -8,9 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
@@ -31,10 +28,10 @@ public class JwtService {
     private final long accessExpirationSeconds;
 
     public JwtService(
-            @Value("${queenbee.jwt.secret:change-me-with-a-long-random-value-at-least-32-bytes}") String secret,
+            @Value("${queenbee.jwt.secret}") String secret,
             @Value("${queenbee.jwt.access-expiration-seconds:900}") long accessExpirationSeconds
     ) {
-        this.signingKey = Keys.hmacShaKeyFor(deriveKeyBytes(secret));
+        this.signingKey = Keys.hmacShaKeyFor(Secrets.requireStrong(secret, "JWT_SECRET"));
         this.accessExpirationSeconds = accessExpirationSeconds;
     }
 
@@ -78,17 +75,5 @@ public class JwtService {
                 .expiration(Date.from(now.plusSeconds(ttlSeconds)))
                 .signWith(signingKey)
                 .compact();
-    }
-
-    private static byte[] deriveKeyBytes(String secret) {
-        byte[] raw = secret.getBytes(StandardCharsets.UTF_8);
-        if (raw.length >= 32) {
-            return raw;
-        }
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(raw);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
     }
 }

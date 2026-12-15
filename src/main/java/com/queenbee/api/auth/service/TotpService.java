@@ -1,5 +1,6 @@
 package com.queenbee.api.auth.service;
 
+import com.queenbee.api.security.Secrets;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -33,9 +34,9 @@ public class TotpService {
     private final SecureRandom secureRandom = new SecureRandom();
 
     public TotpService(
-            @Value("${queenbee.mfa.encryption-key:${queenbee.jwt.secret:change-me-with-a-long-random-value-at-least-32-bytes}}")
-            String encryptionKey
+            @Value("${queenbee.mfa.encryption-key}") String encryptionKey
     ) {
+        Secrets.requireStrong(encryptionKey, "MFA_ENCRYPTION_KEY");
         this.aesKey = new SecretKeySpec(sha256(encryptionKey), "AES");
     }
 
