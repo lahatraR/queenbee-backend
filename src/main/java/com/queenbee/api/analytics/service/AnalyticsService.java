@@ -125,7 +125,7 @@ public class AnalyticsService {
                 LEFT JOIN queenbee.alerte a ON a.id_ruche = r.id_ruche
                 LEFT JOIN queenbee.recolte rc ON rc.id_ruche = r.id_ruche
                 LEFT JOIN queenbee.v_ruche_risque vrr ON vrr.id_ruche = r.id_ruche
-                """ + where + """
+                """ + where + "\n" + """
                 GROUP BY s.id_site, s.code_site, s.nom_site, p.code_iso
                 ORDER BY s.code_site
                 """;
@@ -165,7 +165,7 @@ public class AnalyticsService {
                 LEFT JOIN queenbee.ruche r ON r.id_site = s.id_site
                 LEFT JOIN queenbee.alerte a ON a.id_ruche = r.id_ruche
                 LEFT JOIN queenbee.v_ruche_risque vrr ON vrr.id_ruche = r.id_ruche
-                """ + where + """
+                """ + where + "\n" + """
                 GROUP BY s.id_site, s.code_site, s.nom_site, s.profil_climatique, s.localisation_site
                 ORDER BY s.code_site
                 """;
